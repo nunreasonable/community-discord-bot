@@ -198,6 +198,50 @@ pub async fn level_dms(
 }
 
 // ------------------------------------------------------------------
+// /dm-opt-out, /dm-opt-in
+// ------------------------------------------------------------------
+
+/// Stop getting the DMs server staff send through Sollarety
+#[poise::command(
+    slash_command,
+    rename = "dm-opt-out",
+    check = "crate::cooldown::user::<3, 10>"
+)]
+pub async fn dm_opt_out(ctx: Context<'_>) -> Result<(), Error> {
+    ctx.data()
+        .levels
+        .set_staff_dms_off(ctx.author().id.get(), true);
+    ephemeral(
+        ctx,
+        embeds::ok(
+            "You're opted out",
+            "You won't get the DMs server staff send through Sollarety anymore, such as announcements and deployments. Changed your mind? Use `/dm-opt-in`.",
+        ),
+    )
+    .await
+}
+
+/// Get the DMs server staff send through Sollarety again
+#[poise::command(
+    slash_command,
+    rename = "dm-opt-in",
+    check = "crate::cooldown::user::<3, 10>"
+)]
+pub async fn dm_opt_in(ctx: Context<'_>) -> Result<(), Error> {
+    ctx.data()
+        .levels
+        .set_staff_dms_off(ctx.author().id.get(), false);
+    ephemeral(
+        ctx,
+        embeds::ok(
+            "You're opted in",
+            "You'll get the DMs server staff send through Sollarety again. To stop them, use `/dm-opt-out`.",
+        ),
+    )
+    .await
+}
+
+// ------------------------------------------------------------------
 // /xp give|take
 // ------------------------------------------------------------------
 
@@ -568,6 +612,8 @@ pub fn commands() -> Vec<poise::Command<Data, Error>> {
     vec![
         scope::guild_only(rank()),
         scope::anywhere(level_dms()),
+        scope::anywhere(dm_opt_out()),
+        scope::anywhere(dm_opt_in()),
         xp(),
     ]
 }

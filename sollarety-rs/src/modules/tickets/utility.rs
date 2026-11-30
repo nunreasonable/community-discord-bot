@@ -245,8 +245,8 @@ fn help_embed() -> CreateEmbed {
         .field(
             "Works anywhere",
             "`/8ball` `/roll` `/coinflip` `/choose` `/avatar` `/ship` `/rate` `/cancel` `/roleplay` \
-             `/text` `/morse` `/rps` `/tictactoe` `/profile` `/level-dms` `/userinfo` `/unverify` \
-             `/ping` `/help`",
+             `/text` `/morse` `/rps` `/tictactoe` `/profile` `/level-dms` `/dm-opt-out` `/dm-opt-in` \
+             `/userinfo` `/unverify` `/ping` `/help`",
             false,
         )
         .field(

@@ -653,10 +653,18 @@ pub(super) async fn send_single(
         total: 1,
         ..Default::default()
     };
-    LIMITER.wait().await;
-    match user.id.direct_message(ctx, payload.message).await {
-        Ok(_) => tally.delivered.push(name),
-        Err(cause) => tally.failures.push(failure(name, &cause)),
+    if ctx.data().levels.staff_dms_off(user.id.get()) {
+        tally.failures.push(Failure {
+            name,
+            kind: FailKind::OptedOut,
+            detail: String::new(),
+        });
+    } else {
+        LIMITER.wait().await;
+        match user.id.direct_message(ctx, payload.message).await {
+            Ok(_) => tally.delivered.push(name),
+            Err(cause) => tally.failures.push(failure(name, &cause)),
+        }
     }
     let outcome = Outcome::Finished;
     let result = report::final_report(&tally, &outcome, started.elapsed());
@@ -748,6 +756,7 @@ impl Run {
         let outcome = {
             let mut sending = pin!(send_all(
                 &self.ctx,
+                &self.data.levels,
                 &self.recipients,
                 &self.message,
                 &tally,
@@ -864,16 +873,27 @@ fn stopped(stop: &watch::Receiver<Option<Stop>>) -> Option<Outcome> {
 /// normal e nao para nada.
 async fn send_all(
     ctx: &serenity::Context,
+    levels: &crate::store::LevelStore,
     recipients: &[Recipient],
     message: &serenity::CreateMessage,
     tally: &Mutex<Tally>,
     mut stop: watch::Receiver<Option<Stop>>,
 ) -> Outcome {
     let mut streak = 0;
-    for (i, recipient) in recipients.iter().enumerate() {
-        if i > 0 {
+    let mut tried = 0;
+    for recipient in recipients {
+        if levels.staff_dms_off(recipient.id.get()) {
+            lock(tally).failures.push(Failure {
+                name: recipient.name.clone(),
+                kind: FailKind::OptedOut,
+                detail: String::new(),
+            });
+            continue;
+        }
+        if tried > 0 {
             pause(SPACING, &mut stop).await;
         }
+        tried += 1;
         if let Some(outcome) = stopped(&stop) {
             return outcome;
         }

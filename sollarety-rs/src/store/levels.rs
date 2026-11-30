@@ -47,6 +47,10 @@ pub struct UserPrefs {
     /// mais. Fica fora do arquivo enquanto for false, como no C#.
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     pub level_up_dms_answered: bool,
+    /// Pediu com /dm-opt-out para ficar fora das DMs que a staff manda pelo
+    /// bot (/dm e /dmdeployment). Fora do arquivo enquanto for false.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub staff_dms_off: bool,
 }
 
 impl Default for UserPrefs {
@@ -54,6 +58,7 @@ impl Default for UserPrefs {
         Self {
             level_up_dms: true,
             level_up_dms_answered: false,
+            staff_dms_off: false,
         }
     }
 }
@@ -207,11 +212,30 @@ impl LevelStore {
 
     /// Guarda a escolha e marca como respondida.
     pub fn set_dm(&self, user_id: u64, enabled: bool) {
-        let prefs = UserPrefs {
-            level_up_dms: enabled,
-            level_up_dms_answered: true,
-        };
+        self.update(user_id, |p| {
+            p.level_up_dms = enabled;
+            p.level_up_dms_answered = true;
+        });
+    }
+
+    /// Se a pessoa pediu para ficar fora das DMs da staff.
+    pub fn staff_dms_off(&self, user_id: u64) -> bool {
+        self.lock()
+            .file
+            .users
+            .get(&user_id)
+            .is_some_and(|p| p.staff_dms_off)
+    }
+
+    pub fn set_staff_dms_off(&self, user_id: u64, off: bool) {
+        self.update(user_id, |p| p.staff_dms_off = off);
+    }
+
+    /// Muda so o que `change` mexe e mantem o resto das preferencias.
+    fn update(&self, user_id: u64, change: impl FnOnce(&mut UserPrefs)) {
         let mut state = self.lock();
+        let mut prefs = state.file.users.get(&user_id).cloned().unwrap_or_default();
+        change(&mut prefs);
         if state.file.users.get(&user_id) != Some(&prefs) {
             state.file.users.insert(user_id, prefs);
             state.dirty = true;
@@ -312,6 +336,17 @@ mod tests {
         store.set_dm(7, true);
         assert!(store.dm_enabled(7));
         assert!(store.dm_answered(7));
+
+        // Sair das DMs da staff nao mexe na escolha do level up, e vice-versa.
+        assert!(!store.staff_dms_off(7));
+        store.set_staff_dms_off(7, true);
+        assert!(store.staff_dms_off(7));
+        assert!(store.dm_enabled(7));
+        store.set_dm(7, false);
+        assert!(store.staff_dms_off(7));
+        store.set_staff_dms_off(7, false);
+        assert!(!store.staff_dms_off(7));
+        assert!(!store.dm_enabled(7));
         std::fs::remove_dir_all(&dir).unwrap();
     }
 }

@@ -23,6 +23,8 @@ const NAME_MAX: usize = 32;
 /// Por que uma DM nao chegou. A ordem e a dos campos no relatorio.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
 pub enum FailKind {
+    /// Pediu com /dm-opt-out: nem se tenta.
+    OptedOut,
     Closed,
     RateLimited,
     NotFound,
@@ -32,6 +34,7 @@ pub enum FailKind {
 impl FailKind {
     fn label(self) -> &'static str {
         match self {
+            Self::OptedOut => "Opted out with /dm-opt-out",
             Self::Closed => "DMs off for this server, or bot blocked",
             Self::RateLimited => "Rate limited — stopped here",
             Self::NotFound => "User/member not found",
@@ -216,7 +219,10 @@ pub fn verdict(tally: &Tally, outcome: &Outcome) -> (&'static str, serenity::Col
         _ if tally.sent() == 0 && tally.failed() > 0 => {
             ("❌ Nobody received the DM", colors::INDIAN_RED)
         }
-        Outcome::Finished if tally.failed() == 0 => ("✅ DMs sent", colors::SPRING_GREEN),
+        // Quem pediu para ficar de fora nao conta como falha.
+        Outcome::Finished if tally.failures.iter().all(|f| f.kind == FailKind::OptedOut) => {
+            ("✅ DMs sent", colors::SPRING_GREEN)
+        }
         Outcome::Finished => ("⚠️ DMs sent, some failed", colors::ORANGE),
         Outcome::Aborted(_) => ("⚠️ Sending stopped early", colors::ORANGE),
         Outcome::Shutdown => ("⚠️ Sending interrupted", colors::ORANGE),
@@ -281,6 +287,7 @@ pub fn final_report(tally: &Tally, outcome: &Outcome, elapsed: Duration) -> Repo
         ));
     }
     for kind in [
+        FailKind::OptedOut,
         FailKind::Closed,
         FailKind::RateLimited,
         FailKind::NotFound,
