@@ -39,6 +39,8 @@ use crate::{
         "tickets_category",
         "tickets_role",
         "tickets_log",
+        "join_log",
+        "leave_log",
         "verify_role",
         "verify_unverified_role",
         "verify_nickname",
@@ -104,6 +106,16 @@ fn build_view(
         .field(
             "Tickets — log channel",
             describe_channel(guild, s.ticket_log_channel_id, "`/config tickets-log`"),
+            true,
+        )
+        .field(
+            "Join log",
+            describe_channel(guild, s.join_log_channel_id, "`/config join-log`"),
+            true,
+        )
+        .field(
+            "Leave log",
+            describe_channel(guild, s.leave_log_channel_id, "`/config leave-log`"),
             true,
         )
         .field(
@@ -216,6 +228,70 @@ async fn mod_log(
                 "Nothing will be logged beyond Discord's own Audit Log.",
             )
         },
+    )
+    .await
+}
+
+/// Channel that gets a message when someone joins (can be the same as the leave log)
+#[poise::command(
+    slash_command,
+    rename = "join-log",
+    guild_only,
+    required_permissions = "MANAGE_GUILD"
+)]
+async fn join_log(
+    ctx: Context<'_>,
+    #[description = "Leave empty to stop logging joins"]
+    #[channel_types("Text", "News")]
+    channel: Option<serenity::Channel>,
+) -> Result<(), Error> {
+    apply_channel(
+        ctx,
+        channel,
+        serenity::Permissions::SEND_MESSAGES | serenity::Permissions::EMBED_LINKS,
+        |s, v| s.join_log_channel_id = v,
+        |c| {
+            embeds::ok(
+                "Join log on",
+                format!(
+                    "Everyone who joins will be logged in {}. Use `/config leave-log` for leaves, in the same channel or another one.",
+                    channel_mention(c.id)
+                ),
+            )
+        },
+        || embeds::ok("Join log off", "Joins are no longer logged."),
+    )
+    .await
+}
+
+/// Channel that gets a message when someone leaves (can be the same as the join log)
+#[poise::command(
+    slash_command,
+    rename = "leave-log",
+    guild_only,
+    required_permissions = "MANAGE_GUILD"
+)]
+async fn leave_log(
+    ctx: Context<'_>,
+    #[description = "Leave empty to stop logging leaves"]
+    #[channel_types("Text", "News")]
+    channel: Option<serenity::Channel>,
+) -> Result<(), Error> {
+    apply_channel(
+        ctx,
+        channel,
+        serenity::Permissions::SEND_MESSAGES | serenity::Permissions::EMBED_LINKS,
+        |s, v| s.leave_log_channel_id = v,
+        |c| {
+            embeds::ok(
+                "Leave log on",
+                format!(
+                    "Everyone who leaves, is kicked or banned will be logged in {}, with when they joined and their roles. Use `/config join-log` for joins, in the same channel or another one.",
+                    channel_mention(c.id)
+                ),
+            )
+        },
+        || embeds::ok("Leave log off", "Leaves are no longer logged."),
     )
     .await
 }
@@ -988,7 +1064,7 @@ mod tests {
     }
 
     #[test]
-    fn grupo_com_os_doze_subcomandos() {
+    fn grupo_com_os_subcomandos() {
         let group = config_group();
         assert_eq!(group.name, "config");
         assert_eq!(group.default_member_permissions, P::MANAGE_GUILD);
@@ -1002,6 +1078,8 @@ mod tests {
                 "tickets-category",
                 "tickets-role",
                 "tickets-log",
+                "join-log",
+                "leave-log",
                 "verify-role",
                 "verify-unverified-role",
                 "verify-nickname",

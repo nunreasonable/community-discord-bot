@@ -33,6 +33,12 @@ pub struct GuildSettings {
     pub ticket_category_id: Option<u64>,
     pub ticket_staff_role_id: Option<u64>,
     pub ticket_log_channel_id: Option<u64>,
+    /// Registro de entradas e saidas; os dois podem ser o mesmo canal. Fora
+    /// do arquivo enquanto desligados, para o arquivo do C# continuar igual.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub join_log_channel_id: Option<u64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub leave_log_channel_id: Option<u64>,
 
     // Verificacao Roblox. O vinculo em si e global (RobloxLinkStore); aqui
     // mora so o que ESTE servidor faz com ele.

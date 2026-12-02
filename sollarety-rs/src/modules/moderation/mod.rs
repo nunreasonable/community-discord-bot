@@ -19,6 +19,7 @@ mod auto_softban;
 mod commands;
 mod config_cmd;
 mod legacy_migration;
+mod member_log;
 mod softban;
 mod sweeper;
 mod util;
@@ -68,6 +69,22 @@ pub async fn on_event(
     match event {
         serenity::FullEvent::Message { new_message } => {
             auto_softban::on_message(ctx, new_message, data);
+        }
+        serenity::FullEvent::GuildMemberAddition { new_member } => {
+            member_log::on_join(ctx, data, new_member);
+        }
+        serenity::FullEvent::GuildMemberRemoval {
+            guild_id,
+            user,
+            member_data_if_available,
+        } => {
+            member_log::on_leave(
+                ctx,
+                data,
+                *guild_id,
+                user,
+                member_data_if_available.as_ref(),
+            );
         }
         serenity::FullEvent::CacheReady { guilds } => {
             // Diz na subida se o vigia esta ligado e, se nao estiver
