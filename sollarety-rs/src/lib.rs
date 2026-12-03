@@ -175,6 +175,7 @@ pub async fn run() -> Result<(), Error> {
                 )
                 .await;
                 status_beat::start(ctx.clone(), setup_data.http.clone());
+                modules::forum::start(setup_data.http.clone());
                 Ok(setup_data)
             })
         })

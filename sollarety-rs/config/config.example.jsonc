@@ -151,6 +151,26 @@
             "placeId": null,
             "quickLaunchLink": ""
         }
+    },
+
+    // Forum do Ginrose (apps.daeese.me/ginrose/forum). O bot revisa cada post
+    // novo com regras fixas (e a IA local, se useAi) e esconde spam, golpe e
+    // abuso; o /forum
+    // mostra os posts novos e modera pelo Discord. apiSecret e o
+    // FORUM_BOT_SECRET do Worker; vazio desliga tudo. O /forum existe em todo
+    // servidor; o /forum recent e de quem pode ver o comando, e a moderacao
+    // (queue, hide, restore, ban, unban) so de quem esta em modIds - os mesmos
+    // ids do MOD_IDS do Worker.
+    "forum": {
+        "apiUrl": "https://daeese.me/api/forum",
+        "apiSecret": "",
+        "modIds": [],
+        "review": true,
+        // Regras fixas sempre; com isto ligado, a IA local olha o que passou
+        // nelas. IA desligada ou fora do ar: as regras decidem sozinhas.
+        "useAi": true,
+        // Trechos que escondem o post na hora, sem IA (maiusculas nao importam).
+        "blockedWords": []
     }
 
     // O RESTO DA CONFIGURACAO NAO MORA MAIS AQUI.

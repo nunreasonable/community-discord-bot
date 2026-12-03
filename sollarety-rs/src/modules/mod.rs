@@ -6,6 +6,7 @@
 pub mod admin;
 pub mod ai;
 pub mod community;
+pub mod forum;
 pub mod moderation;
 pub mod music;
 pub mod roblox;
@@ -27,6 +28,7 @@ pub fn commands() -> Vec<poise::Command<Data, Error>> {
     all.extend(music::commands());
     all.extend(ai::commands());
     all.extend(admin::commands());
+    all.extend(forum::commands());
     all
 }
 

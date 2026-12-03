@@ -14,7 +14,7 @@
 
 mod commands;
 mod guard;
-mod local;
+pub(crate) mod local;
 mod quiz;
 mod quiz_components;
 mod quiz_schema;

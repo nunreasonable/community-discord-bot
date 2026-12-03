@@ -37,6 +37,8 @@ pub struct Config {
     pub local_ai: LocalAiSettings,
     #[serde(deserialize_with = "null_default")]
     pub admin: AdminSettings,
+    #[serde(deserialize_with = "null_default")]
+    pub forum: ForumSettings,
 
     // LEGADO. Estas seis chaves viraram configuracao por servidor (/config).
     // Continuam sendo lidas so para a migracao unica do LegacyConfigMigration.
@@ -65,6 +67,7 @@ impl fmt::Debug for Config {
             .field("git_feed", &self.git_feed)
             .field("local_ai", &self.local_ai)
             .field("admin", &self.admin)
+            .field("forum", &self.forum)
             .finish_non_exhaustive()
     }
 }
@@ -138,6 +141,74 @@ impl RobloxVerifySettings {
             .is_some_and(|s| !s.trim().is_empty())
             && https(&self.start_url)
             && https(&self.result_url)
+    }
+}
+
+/// O forum do Ginrose (apps.daeese.me/ginrose/forum). O bot e o supervisor:
+/// revisa os posts novos com a IA local e serve o /forum. O segredo e o
+/// FORUM_BOT_SECRET do Worker daeese-ginrose-forum.
+#[derive(Clone, Deserialize)]
+#[serde(default, rename_all = "camelCase")]
+pub struct ForumSettings {
+    /// Base da API, sem barra no fim.
+    #[serde(deserialize_with = "null_default")]
+    pub api_url: String,
+    pub api_secret: Option<String>,
+    /// Quem pode usar a parte de moderacao do /forum (fila, esconder, banir).
+    /// O Worker confere de novo pelo MOD_IDS dele; esta lista e para a fila,
+    /// que mostra posts escondidos e nao passa por ele com o id de ninguem.
+    #[serde(deserialize_with = "null_default")]
+    pub mod_ids: Vec<u64>,
+    /// Revisar os posts novos. Desligado, o forum fica so com as regras do
+    /// Worker e as denuncias.
+    pub review: bool,
+    /// Passar pela IA local o que as regras fixas deixaram passar. Com a IA
+    /// fora do ar as regras decidem sozinhas de qualquer jeito.
+    pub use_ai: bool,
+    /// Palavras e trechos que escondem o post na hora, sem IA.
+    #[serde(deserialize_with = "null_default")]
+    pub blocked_words: Vec<String>,
+}
+
+impl Default for ForumSettings {
+    fn default() -> Self {
+        Self {
+            api_url: "https://daeese.me/api/forum".into(),
+            api_secret: None,
+            mod_ids: Vec::new(),
+            review: true,
+            use_ai: true,
+            blocked_words: Vec::new(),
+        }
+    }
+}
+
+impl fmt::Debug for ForumSettings {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("ForumSettings")
+            .field("api_url", &self.api_url)
+            .field(
+                "api_secret",
+                &redacted(self.api_secret.as_deref().unwrap_or("")),
+            )
+            .field("mod_ids", &self.mod_ids)
+            .field("review", &self.review)
+            .field("use_ai", &self.use_ai)
+            .field("blocked_words", &self.blocked_words.len())
+            .finish()
+    }
+}
+
+impl ForumSettings {
+    /// O segredo, quando existe, e a base valida (https e fora da rede
+    /// interna).
+    pub fn endpoint(&self) -> Option<(url::Url, &str)> {
+        let secret = self.api_secret.as_deref()?.trim();
+        if secret.is_empty() {
+            return None;
+        }
+        let base = url::Url::parse(self.api_url.trim_end_matches('/')).ok()?;
+        (base.scheme() == "https" && crate::http::is_allowed_url(&base)).then_some((base, secret))
     }
 }
 
