@@ -21,10 +21,12 @@
     // O apiSecret e o MESMO valor do secret BOT_API_SECRET do Worker
     // (cloudflare/roblox-verify-worker no repo do site). Quem tem esse valor le
     // o resultado pendente de qualquer pessoa, entao ele mora aqui, fora do git,
-    // como o token. As duas URLs so mudam se o Worker mudar de rota.
+    // como o token. As URLs so mudam se o Worker mudar de rota. statusUrl
+    // recebe o sinal de vida da pagina de status a cada minuto; vazio desliga.
     "robloxVerify": {
         "startUrl": "https://daeese.me/oauth/roblox/start",
         "resultUrl": "https://daeese.me/oauth/roblox/result",
+        "statusUrl": "https://daeese.me/sollarety/status",
         "apiSecret": ""
     },
 

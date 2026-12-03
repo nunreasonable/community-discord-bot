@@ -98,6 +98,10 @@ pub struct RobloxVerifySettings {
     /// Endpoint que o bot consulta, com o segredo no Authorization.
     #[serde(deserialize_with = "null_default")]
     pub result_url: String,
+    /// Onde o bot manda o sinal de vida da pagina de status, com o mesmo
+    /// segredo. Vazio desliga.
+    #[serde(deserialize_with = "null_default")]
+    pub status_url: String,
     pub api_secret: Option<String>,
 }
 
@@ -106,6 +110,7 @@ impl Default for RobloxVerifySettings {
         Self {
             start_url: "https://daeese.me/oauth/roblox/start".into(),
             result_url: "https://daeese.me/oauth/roblox/result".into(),
+            status_url: "https://daeese.me/sollarety/status".into(),
             api_secret: None,
         }
     }
@@ -116,6 +121,7 @@ impl fmt::Debug for RobloxVerifySettings {
         f.debug_struct("RobloxVerifySettings")
             .field("start_url", &self.start_url)
             .field("result_url", &self.result_url)
+            .field("status_url", &self.status_url)
             .field(
                 "api_secret",
                 &redacted(self.api_secret.as_deref().unwrap_or("")),

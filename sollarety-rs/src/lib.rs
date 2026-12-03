@@ -16,6 +16,7 @@ pub mod paginate;
 pub mod paths;
 pub mod process;
 pub mod scope;
+pub mod status_beat;
 pub mod store;
 
 use std::{
@@ -173,6 +174,7 @@ pub async fn run() -> Result<(), Error> {
                     &present,
                 )
                 .await;
+                status_beat::start(ctx.clone(), setup_data.http.clone());
                 Ok(setup_data)
             })
         })
@@ -187,6 +189,7 @@ pub async fn run() -> Result<(), Error> {
     start_pool_canary();
 
     let shard_manager = client.shard_manager.clone();
+    status_beat::set_shards(shard_manager.clone());
     let shutdown_data = data.clone();
     tokio::spawn(async move {
         wait_for_signal().await;
