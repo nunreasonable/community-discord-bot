@@ -1,5 +1,5 @@
 //! Moderacao: /ban, /kick, /softban, /timeout, /untimeout, /purge, /clear,
-//! /channel-nuke, /slowmode,
+//! /channel-nuke, /kpanic, /slowmode,
 //! /lock, /unlock, advertencias (/warn, /warnings, /delwarn), o /config, o
 //! vigia de canal (auto-softban), a migracao unica das chaves legadas do
 //! config.jsonc e a faxina de comandos de servidor (GuildCommandSweeper).
@@ -20,6 +20,7 @@ mod auto_softban;
 mod cleanup;
 mod commands;
 mod config_cmd;
+mod kpanic;
 mod legacy_migration;
 mod member_log;
 mod softban;
@@ -56,6 +57,7 @@ pub fn commands() -> Vec<poise::Command<Data, Error>> {
         warnings::warnings(),
         warnings::delwarn(),
         config_cmd::config_group(),
+        kpanic::kpanic(),
     ]
     .into_iter()
     .map(scope::guild_only)

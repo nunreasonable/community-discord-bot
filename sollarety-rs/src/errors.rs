@@ -78,6 +78,9 @@ pub async fn on_error(err: FrameworkError<'_, Data, Error>) {
         FrameworkError::GuildOnly { ctx, .. } => {
             denied(ctx, "this command only works inside a server").await;
         }
+        FrameworkError::NotAnOwner { ctx, .. } => {
+            denied(ctx, "only the bot's owner can run this command").await;
+        }
         FrameworkError::CommandCheckFailed { error, ctx, .. } => {
             if let Some(error) = error {
                 tracing::error!(
