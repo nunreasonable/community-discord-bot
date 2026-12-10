@@ -1,4 +1,5 @@
-//! Moderacao: /ban, /kick, /softban, /timeout, /untimeout, /purge, /slowmode,
+//! Moderacao: /ban, /kick, /softban, /timeout, /untimeout, /purge, /clear,
+//! /channel-nuke, /slowmode,
 //! /lock, /unlock, advertencias (/warn, /warnings, /delwarn), o /config, o
 //! vigia de canal (auto-softban), a migracao unica das chaves legadas do
 //! config.jsonc e a faxina de comandos de servidor (GuildCommandSweeper).
@@ -16,6 +17,7 @@
 //! em `static`s desses arquivos, e nao em campo novo no `Data`.
 
 mod auto_softban;
+mod cleanup;
 mod commands;
 mod config_cmd;
 mod legacy_migration;
@@ -45,6 +47,8 @@ pub fn commands() -> Vec<poise::Command<Data, Error>> {
         commands::timeout(),
         commands::untimeout(),
         commands::purge(),
+        cleanup::clear(),
+        cleanup::channel_nuke(),
         commands::slowmode(),
         commands::lock(),
         commands::unlock(),

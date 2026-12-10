@@ -251,7 +251,7 @@ fn help_embed() -> CreateEmbed {
         )
         .field(
             "Moderation",
-            "`/ban` `/softban` `/kick` `/timeout` `/untimeout` `/purge` `/slowmode` `/lock` `/unlock`",
+            "`/ban` `/softban` `/kick` `/timeout` `/untimeout` `/purge` `/clear` `/channel-nuke` `/slowmode` `/lock` `/unlock`",
             false,
         )
         .field("Warnings", "`/warn` `/warnings` `/delwarn`", false)

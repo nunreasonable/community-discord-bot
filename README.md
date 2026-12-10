@@ -215,8 +215,8 @@ requires code grant" — e o convite do site parece funcionar mas não adiciona,
 porque nada troca o código por token.
 
 ### Moderação
-`/ban` `/softban` `/kick` `/timeout` `/untimeout` `/purge` `/slowmode` `/lock`
-`/unlock`
+`/ban` `/softban` `/kick` `/timeout` `/untimeout` `/purge` `/clear`
+`/channel-nuke` `/slowmode` `/lock` `/unlock`
 
 O `/lock` e o `/unlock` exigem **Manage Roles além de Manage Channels**: o que
 eles fazem é escrever um *permission overwrite*, e é Manage Roles que o Discord
@@ -245,6 +245,21 @@ explicando, em vez de seguir sem conferir.
 
 O `/purge` ignora mensagem com mais de 14 dias, porque a API recusa apagá-las em
 lote e uma só delas derrubaria a chamada inteira.
+
+O `/clear` apaga a quantidade escolhida (de 1 a 1000), sem filtro de usuário. As
+mensagens recentes saem em lote e as com mais de 14 dias uma a uma, então ele
+alcança o histórico antigo que o `/purge` pula. Mensagens fixadas ficam.
+
+O `/channel-nuke` apaga tudo de um canal de texto ou de anúncios. Apagar mensagem
+por mensagem um canal antigo levaria horas, então o bot cria o canal de novo com
+o mesmo nome, tópico, categoria, posição, permissões e slowmode, e apaga o
+antigo. Pede confirmação com botão antes. O id do canal muda: links, webhooks e
+convites do antigo param de funcionar, e os canais do `/config` que apontavam
+para ele passam para o novo. Canal de ticket é recusado, e o canal de regras ou
+de avisos de um servidor Comunidade não pode ser apagado por bot; nesse caso o
+canal novo é desfeito e nada muda. Exige Manage Roles além de Manage Channels,
+pelo mesmo motivo do `/lock`: copiar as permissões do canal é escrever
+*permission overwrites*.
 
 ### Softban automático de canal
 
