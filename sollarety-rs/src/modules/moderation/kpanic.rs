@@ -1,7 +1,8 @@
 //! /kpanic: o botao de autodestruicao de um servidor inteiro.
 //!
-//! So o DONO DO BOT roda (owners_only): serve para sumir com servidores que o
-//! proprio dono administra e nao usa mais. Responde "Panicking" e, em ordem,
+//! So UMA conta roda (KPANIC_OWNER, travado pelo id, nao pelo dono da
+//! aplicacao): serve para sumir com servidores que o proprio dono administra e
+//! nao usa mais. Responde "Panicking" e, em ordem,
 //! apaga todos os cargos, apaga todos os canais, bane quem der para banir e,
 //! no fim, apaga o servidor - ou sai dele, porque o Discord so deixa o DONO do
 //! servidor (um usuario, nao um bot) apagar o servidor. Se o bot nao for o
@@ -17,6 +18,9 @@ use poise::serenity_prelude as serenity;
 use super::util::{self, respond};
 use crate::{Context, Error, embeds};
 
+/// A unica conta que pode rodar /kpanic. Travado no id de proposito: nao
+/// depende de quem e o dono da aplicacao do bot, so esta conta detona.
+const KPANIC_OWNER: serenity::UserId = serenity::UserId::new(1402027244645519371);
 /// Teto por chamada do bulk ban da API.
 const BULK_BAN_CHUNK: usize = 200;
 /// Pagina de membros da API.
@@ -26,16 +30,15 @@ const MEMBER_PAGE: u64 = 1000;
 #[poise::command(
     slash_command,
     guild_only,
-    owners_only,
     default_member_permissions = "ADMINISTRATOR",
     required_bot_permissions = "ADMINISTRATOR"
 )]
 pub async fn kpanic(ctx: Context<'_>) -> Result<(), Error> {
     util::defer(ctx).await?;
 
-    // Dupla trava: o owners_only do poise ja barra, mas se a lista de donos
-    // nao subiu, falha FECHADA em vez de deixar qualquer um detonar.
-    if !ctx.framework().options().owners.contains(&ctx.author().id) {
+    // Trava unica: so a conta KPANIC_OWNER detona, ninguem mais - nem o dono
+    // da aplicacao do bot, nem um admin do servidor.
+    if ctx.author().id != KPANIC_OWNER {
         return respond(
             ctx,
             embeds::error("Not for you", "Only the bot's owner can run /kpanic."),
@@ -243,12 +246,13 @@ mod tests {
     use super::*;
 
     #[test]
-    fn kpanic_is_owner_only_and_needs_admin() {
+    fn kpanic_is_locked_to_one_account_and_needs_admin() {
         use poise::serenity_prelude::Permissions as P;
         let cmd = kpanic();
         assert_eq!(cmd.name, "kpanic");
-        assert!(cmd.owners_only);
         assert!(cmd.guild_only);
         assert_eq!(cmd.required_bot_permissions, P::ADMINISTRATOR);
+        // A trava real e o id dentro do comando, nao um atributo do poise.
+        assert_eq!(KPANIC_OWNER.get(), 1402027244645519371);
     }
 }
